@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backtracking de Crăciun</title>
+<meta name="claude:search" content="Animație interactivă în română care explică metoda backtracking din informatică prin problema celor 4 regine, în variantă de Crăciun: Moșul trebuie să așeze 4 spiridușe pe o tablă de cadouri 4x4. Ai butoane de pornire, pas cu pas, viteză și pseudocod evidențiat. Seamănă cu o vizualizare N-Queens.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f1e7;--card:#fffdf8;--ink:#1d2a24;--mute:#5f6d66;--line:#e2d9c6;--red:#c0392b;--green:#1f7a4d;--gold:#e0a82e;--c1:#e9f3ea;--c2:#f9ecd9;--code:#f1ece0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a16;--card:#172620;--ink:#eef3ee;--mute:#9db0a6;--line:#2a3d34;--red:#ff6b5b;--green:#4cc18a;--gold:#f2c14e;--c1:#1d3329;--c2:#2a2a1e;--code:#12201a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a16;--card:#172620;--ink:#eef3ee;--mute:#9db0a6;--line:#2a3d34;--red:#ff6b5b;--green:#4cc18a;--gold:#f2c14e;--c1:#1d3329;--c2:#2a2a1e;--code:#12201a}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;min-height:100%;overflow-x:hidden}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.snow span{position:absolute;top:-20px;color:#fff;opacity:.7;animation:fall linear infinite;text-shadow:0 0 3px rgba(0,0,0,.25)}
+@keyframes fall{to{transform:translateY(110vh) translateX(30px)}}
+main{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{margin:0 0 4px;font-size:clamp(1.5rem,4vw,2.2rem)}
+h1 em{color:var(--red);font-style:normal}
+.lead{color:var(--mute);margin:0 0 16px;max-width:720px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 10px;font-size:1rem;color:var(--green)}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:380px;margin:0 auto}
+.cell{aspect-ratio:1;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:clamp(1.6rem,7vw,2.6rem);background:var(--c1);border:2px solid transparent;transition:all .25s;position:relative}
+.cell:nth-child(odd){background:var(--c2)}
+.cell.alt{background:var(--c2)}
+.cell .g{opacity:.28}
+.cell .s{animation:pop .3s}
+.cell.try{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 35%,transparent)}
+.cell.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 22%,var(--card))}
+.cell.back{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 25%,var(--card))}
+.cell.win{border-color:var(--green);box-shadow:0 0 12px var(--green)}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.rowlab{font-size:.8rem;color:var(--mute);text-align:center;margin-top:8px}
+.msg{min-height:3.2em;margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--code);font-weight:600}
+.msg.t-conflict{color:var(--red)}.msg.t-place,.msg.t-solution{color:var(--green)}.msg.t-back{color:#b9831a}
+@media (prefers-color-scheme:dark){.msg.t-back{color:var(--gold)}}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:inherit;border:0;border-radius:10px;padding:8px 14px;background:var(--green);color:#fff;cursor:pointer;font-weight:600}
+button.sec{background:var(--code);color:var(--ink);border:1px solid var(--line)}
+button:active{transform:scale(.97)}
+label{font-size:.85rem;color:var(--mute);display:flex;gap:6px;align-items:center}
+.stats{display:flex;gap:10px;margin-top:12px;font-size:.85rem;flex-wrap:wrap}
+.stats b{display:block;font-size:1.3rem}
+.stats div{background:var(--code);padding:6px 12px;border-radius:10px}
+pre{margin:0;background:var(--code);border-radius:12px;padding:10px 0;font-size:.82rem;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
+pre div{padding:1px 14px;white-space:pre;border-left:4px solid transparent}
+pre div.on{background:color-mix(in srgb,var(--gold) 30%,transparent);border-left-color:var(--gold)}
+.log{list-style:none;margin:10px 0 0;padding:0;font-size:.83rem;color:var(--mute);max-height:150px;overflow:auto}
+.log li{padding:2px 0}.log li:last-child{color:var(--ink);font-weight:600}
+.expl p{margin:0 0 8px;font-size:.9rem}
+.legend{font-size:.8rem;color:var(--mute);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main>
+<h1>🎄 Backtracking, <em>varianta de Crăciun</em></h1>
+<p class="lead">Moșul trebuie să pună <b>4 spiriduși</b> 🎅 pe o tablă 4×4 de cadouri, astfel încât <b>niciunul să nu fie în același rând, aceeași coloană sau pe aceeași diagonală</b> cu altul (problema celor 4 regine). Vezi cum încearcă, greșește și se întoarce.</p>
+
+<div class="grid2">
+  <section class="card">
+    <h2>🎁 Tabla de cadouri</h2>
+    <div class="board" id="board"></div>
+    <div class="msg" id="msg"></div>
+    <div class="ctrl">
+      <button id="play">⏸ Pauză</button>
+      <button class="sec" id="step">Pas ▶</button>
+      <button class="sec" id="reset">↺ De la capăt</button>
+      <label>Viteză <input type="range" id="speed" min="1" max="5" value="3"></label>
+    </div>
+    <div class="stats">
+      <div>Pași<b id="sPas">0</b></div>
+      <div>Întoarceri<b id="sBt">0</b></div>
+      <div>Soluții găsite<b id="sSol">0</b></div>
+    </div>
+    <div class="legend">🟨 încercare · 🟥 conflict · 🟧 întoarcere (backtrack) · 🟩 soluție</div>
+  </section>
+
+  <section class="card">
+    <h2>📜 Algoritmul</h2>
+    <pre id="code"></pre>
+    <ul class="log" id="log"></ul>
+  </section>
+</div>
+
+<section class="card expl" style="margin-top:16px">
+  <h2>🦌 Ideea pe scurt</h2>
+  <p><b>Backtracking</b> construiește soluția pas cu pas: alegi o variantă, mergi mai departe, iar dacă ajungi într-un punct fără ieșire, <b>te întorci</b> la ultima alegere și încerci alta.</p>
+  <p>Aici: punem câte un spiriduș pe fiecare rând. Dacă pe un rând nu există nicio coloană sigură, anulăm spiridușul de pe rândul de sus și îi căutăm alt loc. Așa nu verificăm toate cele 256 de combinații, ci renunțăm devreme la căile care nu pot reuși.</p>
+</section>
+</main>
+
+<script>
+const N=4;
+const CODE=[
+"def bkt(rand):",
+"    if rand == N: soluție!",
+"    for col in range(N):",
+"        if e_sigur(rand, col):",
+"            pune_spiridus(rand, col)",
+"            bkt(rand + 1)",
+"            scoate_spiridus(rand, col)  # ← backtrack"
+];
+const codeEl=document.getElementById('code');
+codeEl.innerHTML=CODE.map((l,i)=>`<div data-l="${i}">${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('');
+
+// ---- precompute steps
+const steps=[];let q=Array(N).fill(-1),sol=0,bt=0;
+function push(t,r,c,msg,line){steps.push({t,r,c,msg,line,q:[...q],sol,bt});}
+function conflict(r,c){
+  for(let i=0;i<r;i++){
+    if(q[i]===c) return `aceeași coloană cu spiridușul din rândul ${i+1}`;
+    if(Math.abs(q[i]-c)===r-i) return `aceeași diagonală cu spiridușul din rândul ${i+1}`;
+  }
+  return null;
+}
+function solve(r){
+  if(r===N){sol++;push('solution',-1,-1,`Soluția ${sol}! Toți cei 4 spiriduși sunt în siguranță 🎉`,1);return;}
+  for(let c=0;c<N;c++){
+    const why=conflict(r,c);
+    if(why){push('conflict',r,c,`Rând ${r+1}, coloană ${c+1}: ❌ ${why}.`,3);}
+    else{
+      push('try',r,c,`Rând ${r+1}, coloană ${c+1}: locul e liber de conflicte ✔`,3);
+      q[r]=c;push('place',r,c,`Punem spiridușul și trecem la rândul ${r+2>N?'final':r+2}.`,4);
+      solve(r+1);
+      q[r]=-1;bt++;
+      push('back',r,c,`↩ Backtrack: scoatem spiridușul de pe rândul ${r+1}, coloana ${c+1} și încercăm mai departe.`,6);
+    }
+  }
+}
+solve(0);
+push('done',-1,-1,`Gata! Am găsit toate cele ${sol} soluții și am verificat tot arborele de variante. 🎁`,0);
+
+// ---- render
+const board=document.getElementById('board'),msg=document.getElementById('msg'),log=document.getElementById('log');
+const cells=[];
+for(let r=0;r<N;r++)for(let c=0;c<N;c++){const d=document.createElement('div');d.className='cell'+((r+c)%2?' alt':'');board.appendChild(d);cells.push(d);}
+let i=-1,playing=true,timer=null;
+function render(){
+  const s=steps[Math.max(i,0)];
+  if(i<0){msg.textContent='Apasă Pas sau lasă animația să ruleze.';msg.className='msg';}
+  const sh=i<0?{q:Array(N).fill(-1),t:'',r:-1,c:-1,line:-1,sol:0,bt:0}:s;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const el=cells[r*N+c];let cls='cell'+((r+c)%2?' alt':'');let html='<span class="g">🎁</span>';
+    if(sh.q[r]===c){html='<span class="s">🎅</span>';}
+    if(sh.t==='solution'||sh.t==='done'&&false){ if(sh.q[r]===c)cls+=' win'; }
+    if(sh.r===r&&sh.c===c){
+      if(sh.t==='try')cls+=' try';
+      if(sh.t==='conflict'){cls+=' bad';html='<span class="s">❌</span>';}
+      if(sh.t==='back'){cls+=' back';html='<span class="s">↩️</span>';}
+    }
+    el.className=cls;el.innerHTML=html;
+  }
+  if(i>=0){msg.textContent=sh.msg;msg.className='msg t-'+sh.t;}
+  document.querySelectorAll('#code div').forEach(d=>d.classList.toggle('on',+d.dataset.l===sh.line));
+  document.getElementById('sPas').textContent=Math.max(i+1,0);
+  document.getElementById('sBt').textContent=sh.bt;
+  document.getElementById('sSol').textContent=sh.sol;
+  log.innerHTML=steps.slice(Math.max(0,i-4),i+1).map(x=>`<li>${x.msg}</li>`).join('');
+}
+function next(){
+  if(i<steps.length-1){i++;render();return true;}
+  playing=false;upd();return false;
+}
+function delay(){return [1400,1000,700,400,200][+document.getElementById('speed').value-1];}
+function loop(){clearTimeout(timer);if(!playing)return;
+  timer=setTimeout(()=>{if(next())loop();},steps[Math.max(i,0)].t==='solution'?delay()*2:delay());}
+function upd(){document.getElementById('play').textContent=playing?'⏸ Pauză':'▶ Pornește';}
+document.getElementById('play').onclick=()=>{
+  if(!playing&&i>=steps.length-1){i=-1;}
+  playing=!playing;upd();loop();};
+document.getElementById('step').onclick=()=>{playing=false;upd();clearTimeout(timer);next();};
+document.getElementById('reset').onclick=()=>{i=-1;playing=true;upd();render();loop();};
+document.getElementById('speed').oninput=()=>{if(playing)loop();};
+
+// snow
+const snow=document.getElementById('snow');
+for(let k=0;k<22;k++){const s=document.createElement('span');s.textContent='❄';
+  s.style.left=Math.random()*100+'%';s.style.fontSize=(10+Math.random()*14)+'px';
+  s.style.animationDuration=(8+Math.random()*10)+'s';s.style.animationDelay=(-Math.random()*15)+'s';snow.appendChild(s);}
+render();loop();
+</script>
+</body>
+</html>
